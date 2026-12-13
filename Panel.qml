@@ -35,7 +35,13 @@ Panel {
   // Hyprland event-socket tracking of the updater terminal window. When it
   // closes, updates are done and one immediate rescan replaces blind polling.
   property string watchedWindowAddress: ""
-  property bool awaitingUpdateWindow: false
+
+  // Updates run in their own Ghostty window that drops in at the top left:
+  // floating and pinned, so the tiling layout never moves or hides it.
+  readonly property string updaterClass: "org.dizziee.systemupdates"
+  readonly property string updaterRule: 'hl.window_rule({ name = "system-updates-dropdown",'
+    + ' match = { class = "' + updaterClass + '" }, float = true, pin = true,'
+    + ' size = { "(monitor_w*0.5)", "(monitor_h*0.55)" }, move = { 10, 40 }, animation = "slide top" })'
 
   readonly property string barIcon: root.total > 0 ? "󰜈" : "󰏗"
   readonly property color fg: root.bar ? root.bar.foreground : Commons.Color.foreground
@@ -195,24 +201,22 @@ Panel {
 
     pendingRepo = id
     fastPollCount = 0
-    // Primary completion signal: Hyprland closewindow of the updater terminal.
-    if (watchedWindowAddress === "" && !awaitingUpdateWindow) {
-      awaitingUpdateWindow = true
-      watchCaptureTimeout.restart()
-    }
     // Fallback while the terminal stays open (or if event capture fails).
     fastPollActive = true
     fastPollTimer.interval = 10000
     fastPollTimer.restart()
 
-    var launcher = "omarchy-launch-terminal"
+    root.close()
+    // The rule is re-sent on every launch because a Hyprland reload drops it.
+    var launcher = "hyprctl eval " + Util.shellQuote(root.updaterRule)
+      + " >/dev/null; setsid uwsm-app -p OOMPolicy=continue -- ghostty --gtk-single-instance=false --class="
+      + root.updaterClass + " -e"
     root.bar.run(launcher + " bash -c " + Util.shellQuote(cmd))
   }
 
   function stopFastPoll() {
     pendingRepo = ""
     watchedWindowAddress = ""
-    awaitingUpdateWindow = false
     fastPollActive = false
     fastPollTimer.stop()
     fastPollTimer.interval = 10000
@@ -495,28 +499,19 @@ Panel {
     }
   }
 
-  // Watch the Hyprland event socket: capture the address of the first window
-  // opened right after an update is launched, then rescan once when it closes.
+  // Watch the Hyprland event socket: capture the address of the updater window,
+  // then rescan once when it closes.
   Connections {
     target: Hyprland
     function onRawEvent(event) {
       if (event.name === "openwindow") {
-        if (root.awaitingUpdateWindow) {
-          root.watchedWindowAddress = String(event.data || "").split(",")[0]
-          root.awaitingUpdateWindow = false
-          watchCaptureTimeout.stop()
-        }
+        var fields = String(event.data || "").split(",")
+        if (fields[2] === root.updaterClass) root.watchedWindowAddress = fields[0]
       } else if (event.name === "closewindow") {
         if (root.watchedWindowAddress !== "" && String(event.data || "") === root.watchedWindowAddress)
           root.stopFastPoll()
       }
     }
-  }
-
-  Timer {
-    id: watchCaptureTimeout
-    interval: 15000
-    onTriggered: root.awaitingUpdateWindow = false
   }
 
   WidgetButton {

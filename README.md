@@ -5,6 +5,7 @@ System update indicator for the Omarchy bar. Shows available updates from pacman
 ## Requirements
 
 - `checkupdates` (from `pacman-contrib`)
+- `ghostty` — updates run in their own Ghostty window, dropped in at the top left, floating and pinned above other windows (Hyprland)
 - AUR helper (`yay`, `paru`, etc.) — optional, AUR detection is automatic
 - `flatpak` — optional
 - `mise` — optional, ships with Omarchy
@@ -59,7 +60,7 @@ Omarchy installs a pacman hook (`omarchy-update-pacman-guard`) that aborts a bar
 
 AUR updates run through your helper (`yay -Sua` / `paru -Sua`), Flatpak through `flatpak update`, and mise through `mise up`.
 
-The **Omarchy** update button opens your terminal and runs `omarchy update` — the full managed Omarchy update pipeline (transcript, snapshot, keyrings, migrations, and post-update hooks).
+The **Omarchy** update button opens the updater window and runs `omarchy update` — the full managed Omarchy update pipeline (transcript, snapshot, keyrings, migrations, and post-update hooks).
 
 ### Plugins
 
@@ -83,7 +84,7 @@ The same override drives the count, so the number matches what that command will
 
 ### Event-driven refresh
 
-After clicking **Update**, the widget watches the Hyprland event socket (`Quickshell.Hyprland`) for the updater terminal to close, then rescans once immediately — no blind polling. A slow fallback poll (10s intervals) only runs if window tracking is unavailable. Repo reachability checks are consolidated into a single process and skipped entirely when NetworkManager reports no connectivity.
+After clicking **Update**, the widget watches the Hyprland event socket (`Quickshell.Hyprland`) for the updater window (matched by its class) to close, then rescans once immediately. A slow fallback poll (10s intervals) also runs while it is open, in case window tracking is unavailable. Repo reachability checks are consolidated into a single process and skipped entirely when NetworkManager reports no connectivity.
 
 ## Package details
 
