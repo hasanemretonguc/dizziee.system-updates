@@ -41,9 +41,11 @@ Panel {
   // moves or hides it, and bare (no titlebar, border or rounding) so it reads as
   // part of the bar. scripts/updater-window makes the bar solid meanwhile.
   readonly property string updaterClass: "org.dizziee.systemupdates"
+  readonly property int updaterWidth: 800
+  readonly property int updaterHeight: 131
   readonly property string updaterRule: 'local area = hl.get_active_monitor().reserved;'
     + ' local rule = { name = "system-updates-dropdown", match = { class = "' + updaterClass + '" },'
-    + ' float = true, pin = true, size = { 800, 131 }, move = { "((monitor_w-window_w)*0.5)", area.top },'
+    + ' float = true, pin = true, size = { ' + updaterWidth + ', ' + updaterHeight + ' }, move = { "((monitor_w-window_w)*0.5)", area.top },'
     + ' border_size = 0, rounding = 0, animation = "slide top" };'
     + ' if hl.plugin and hl.plugin.hyprbars then rule["hyprbars:no_bar"] = true end;'
     + ' hl.window_rule(rule)'
@@ -211,6 +213,11 @@ Panel {
     fastPollTimer.interval = 10000
     fastPollTimer.restart()
 
+    // Same place the window rule puts the terminal.
+    morph.start(panel.screen,
+      Qt.rect(panel.cardOrigin.x, panel.cardOrigin.y, panel.contentWidth, panel.drawnHeight),
+      Qt.rect(Math.round((panel.screenW - updaterWidth) / 2),
+        panel.barPos === "top" ? panel.barThickness : 0, updaterWidth, updaterHeight))
     root.close()
     // The rule is sent on every launch because a Hyprland reload drops it.
     var launcher = "setsid uwsm-app -p OOMPolicy=continue -- bash "
@@ -510,12 +517,19 @@ Panel {
     function onRawEvent(event) {
       if (event.name === "openwindow") {
         var fields = String(event.data || "").split(",")
-        if (fields[2] === root.updaterClass) root.watchedWindowAddress = fields[0]
+        if (fields[2] === root.updaterClass) {
+          root.watchedWindowAddress = fields[0]
+          morph.land()
+        }
       } else if (event.name === "closewindow") {
         if (root.watchedWindowAddress !== "" && String(event.data || "") === root.watchedWindowAddress)
           root.stopFastPoll()
       }
     }
+  }
+
+  UpdaterMorph {
+    id: morph
   }
 
   WidgetButton {
@@ -737,7 +751,7 @@ Panel {
                     horizontalPadding: Style.spacing.controlPaddingX
                     verticalPadding: Style.spacing.controlPaddingY
                     active: true
-                    onClicked: { root.updateRepo(modelData.id); root.close() }
+                    onClicked: root.updateRepo(modelData.id)
                   }
                 }
               }
