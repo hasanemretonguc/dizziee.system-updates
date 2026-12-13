@@ -36,12 +36,16 @@ Panel {
   // closes, updates are done and one immediate rescan replaces blind polling.
   property string watchedWindowAddress: ""
 
-  // Updates run in their own Ghostty window that drops in at the top left:
-  // floating and pinned, so the tiling layout never moves or hides it.
+  // Updates run in their own Ghostty window that drops down from the bar at the
+  // top left: floating and pinned so the tiling layout never moves or hides it,
+  // and bare (no titlebar, border or rounding) so it reads as part of the bar.
   readonly property string updaterClass: "org.dizziee.systemupdates"
-  readonly property string updaterRule: 'hl.window_rule({ name = "system-updates-dropdown",'
-    + ' match = { class = "' + updaterClass + '" }, float = true, pin = true,'
-    + ' size = { "(monitor_w*0.5)", "(monitor_h*0.55)" }, move = { 10, 40 }, animation = "slide top" })'
+  readonly property string updaterRule: 'local area = hl.get_active_monitor().reserved;'
+    + ' local rule = { name = "system-updates-dropdown", match = { class = "' + updaterClass + '" },'
+    + ' float = true, pin = true, size = { "(monitor_w*0.5)", "(monitor_h*0.55)" },'
+    + ' move = { area.left, area.top }, border_size = 0, rounding = 0, animation = "slide top" };'
+    + ' if hl.plugin and hl.plugin.hyprbars then rule["hyprbars:no_bar"] = true end;'
+    + ' hl.window_rule(rule)'
 
   readonly property string barIcon: root.total > 0 ? "󰜈" : "󰏗"
   readonly property color fg: root.bar ? root.bar.foreground : Commons.Color.foreground
