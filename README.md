@@ -5,7 +5,7 @@ System update indicator for the Omarchy bar. Shows available updates from pacman
 ## Requirements
 
 - `checkupdates` (from `pacman-contrib`)
-- `ghostty` — updates run in their own Ghostty window, dropping down from the bar at the top left, frameless, floating and pinned above other windows (Hyprland)
+- `ghostty` — updates run in their own Ghostty window, a four-line strip under the middle of the bar, frameless, floating and pinned above other windows (Hyprland). A see-through bar turns solid while it is open. It takes only passwords and yes/no answers (plus digits for menus, `q` for pagers, and Ctrl+C)
 - AUR helper (`yay`, `paru`, etc.) — optional, AUR detection is automatic
 - `flatpak` — optional
 - `mise` — optional, ships with Omarchy

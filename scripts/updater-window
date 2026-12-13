@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# updater-window <window class> <window rule> <command>: run the command in the updater strip
+# under the bar. A see-through bar turns solid until the last strip is closed, so
+# the two read as one piece.
+class=$1
+state="${XDG_RUNTIME_DIR:-/tmp}/dizziee.system-updates.bar"
+
+previous=$(omarchy-bar background)
+if [[ $previous != opaque ]]; then
+  printf '%s\n' "$previous" >"$state"
+  omarchy-bar background opaque >/dev/null
+fi
+# Only now: leaving a glassy bar reloads Hyprland, which drops runtime rules.
+hyprctl eval "$2" >/dev/null
+
+ghostty --gtk-single-instance=false --class="$class" --window-width=90 --window-height=4 --window-padding-y=6 \
+  -e python3 "$(dirname "$0")/updater_input.py" bash -c "$3"
+
+if [[ -f $state ]] && ! hyprctl clients -j | jq -e --arg class "$class" 'any(.[]; .class == $class)' >/dev/null; then
+  omarchy-bar background "$(<"$state")" >/dev/null && rm "$state"
+fi

@@ -36,14 +36,15 @@ Panel {
   // closes, updates are done and one immediate rescan replaces blind polling.
   property string watchedWindowAddress: ""
 
-  // Updates run in their own Ghostty window that drops down from the bar at the
-  // top left: floating and pinned so the tiling layout never moves or hides it,
-  // and bare (no titlebar, border or rounding) so it reads as part of the bar.
+  // Updates run in a four-line Ghostty strip that drops down from the middle of
+  // the bar, like a notification: floating and pinned so the tiling layout never
+  // moves or hides it, and bare (no titlebar, border or rounding) so it reads as
+  // part of the bar. scripts/updater-window makes the bar solid meanwhile.
   readonly property string updaterClass: "org.dizziee.systemupdates"
   readonly property string updaterRule: 'local area = hl.get_active_monitor().reserved;'
     + ' local rule = { name = "system-updates-dropdown", match = { class = "' + updaterClass + '" },'
-    + ' float = true, pin = true, size = { "(monitor_w*0.5)", "(monitor_h*0.55)" },'
-    + ' move = { area.left, area.top }, border_size = 0, rounding = 0, animation = "slide top" };'
+    + ' float = true, pin = true, size = { 800, 131 }, move = { "((monitor_w-window_w)*0.5)", area.top },'
+    + ' border_size = 0, rounding = 0, animation = "slide top" };'
     + ' if hl.plugin and hl.plugin.hyprbars then rule["hyprbars:no_bar"] = true end;'
     + ' hl.window_rule(rule)'
 
@@ -77,11 +78,11 @@ Panel {
   // AUR is the only repo whose command depends on the installed helper; the
   // scanner reports that helper as a fixed enum and it is validated below.
   readonly property var repoUpdateCommands: ({
-    "pacman": "sudo env OMARCHY_ALLOW_DIRECT_PACMAN=1 pacman -Syu; echo; read -n 1 -s -r -p 'Done. Press any key to close'",
-    "flatpak": "flatpak update; echo; read -n 1 -s -r -p 'Done. Press any key to close'",
-    "omarchy": "omarchy update; echo; read -n 1 -s -r -p 'Done. Press any key to close'",
-    "plugins": "omarchy plugin update --yes; omarchy theme update; echo; read -n 1 -s -r -p 'Done. Press any key to close'",
-    "mise": "MISE_MINIMUM_RELEASE_AGE=0 mise up; echo; read -n 1 -s -r -p 'Done. Press any key to close'"
+    "pacman": "sudo env OMARCHY_ALLOW_DIRECT_PACMAN=1 pacman -Syu; echo; read -s -r -p 'Done. Press Enter to close'",
+    "flatpak": "flatpak update; echo; read -s -r -p 'Done. Press Enter to close'",
+    "omarchy": "omarchy update; echo; read -s -r -p 'Done. Press Enter to close'",
+    "plugins": "omarchy plugin update --yes; omarchy theme update; echo; read -s -r -p 'Done. Press Enter to close'",
+    "mise": "MISE_MINIMUM_RELEASE_AGE=0 mise up; echo; read -s -r -p 'Done. Press Enter to close'"
   })
   readonly property var aurHelpers: ["checkupdates-aur", "yay", "paru"]
 
@@ -186,7 +187,7 @@ Panel {
       var helper = String(repo.updater || "")
       if (root.aurHelpers.indexOf(helper) === -1) return ""
       return helper + (helper === "checkupdates-aur" ? "" : " -Sua")
-        + "; echo; read -n 1 -s -r -p 'Done. Press any key to close'"
+        + "; echo; read -s -r -p 'Done. Press Enter to close'"
     }
     return Object.prototype.hasOwnProperty.call(root.repoUpdateCommands, id)
       ? root.repoUpdateCommands[id] : ""
@@ -211,11 +212,10 @@ Panel {
     fastPollTimer.restart()
 
     root.close()
-    // The rule is re-sent on every launch because a Hyprland reload drops it.
-    var launcher = "hyprctl eval " + Util.shellQuote(root.updaterRule)
-      + " >/dev/null; setsid uwsm-app -p OOMPolicy=continue -- ghostty --gtk-single-instance=false --class="
-      + root.updaterClass + " -e"
-    root.bar.run(launcher + " bash -c " + Util.shellQuote(cmd))
+    // The rule is sent on every launch because a Hyprland reload drops it.
+    var launcher = "setsid uwsm-app -p OOMPolicy=continue -- bash "
+      + Util.shellQuote(pathFromUrl(Qt.resolvedUrl("scripts/updater-window"))) + " " + root.updaterClass
+    root.bar.run(launcher + " " + Util.shellQuote(root.updaterRule) + " " + Util.shellQuote(cmd))
   }
 
   function stopFastPoll() {
