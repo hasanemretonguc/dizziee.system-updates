@@ -80,11 +80,11 @@ Panel {
   // AUR is the only repo whose command depends on the installed helper; the
   // scanner reports that helper as a fixed enum and it is validated below.
   readonly property var repoUpdateCommands: ({
-    "pacman": "sudo env OMARCHY_ALLOW_DIRECT_PACMAN=1 pacman -Syu; echo; read -s -r -p 'Done. Press Enter to close'",
-    "flatpak": "flatpak update; echo; read -s -r -p 'Done. Press Enter to close'",
-    "omarchy": "omarchy update; echo; read -s -r -p 'Done. Press Enter to close'",
-    "plugins": "omarchy plugin update --yes; omarchy theme update; echo; read -s -r -p 'Done. Press Enter to close'",
-    "mise": "MISE_MINIMUM_RELEASE_AGE=0 mise up; echo; read -s -r -p 'Done. Press Enter to close'"
+    "pacman": ["sudo env OMARCHY_ALLOW_DIRECT_PACMAN=1 pacman -Syu"],
+    "flatpak": ["flatpak update"],
+    "omarchy": ["omarchy update"],
+    "plugins": ["omarchy plugin update --yes", "omarchy theme update"],
+    "mise": ["MISE_MINIMUM_RELEASE_AGE=0 mise up"]
   })
   readonly property var aurHelpers: ["checkupdates-aur", "yay", "paru"]
 
@@ -183,16 +183,20 @@ Panel {
     return parts.join(" ")
   }
 
+  readonly property var updateAllSteps: Model.updateAllSteps(installedRepos)
+
   function updateCommandFor(repo) {
     var id = String(repo && repo.id || "")
+    var commands = []
     if (id === "aur") {
       var helper = String(repo.updater || "")
       if (root.aurHelpers.indexOf(helper) === -1) return ""
-      return helper + (helper === "checkupdates-aur" ? "" : " -Sua")
-        + "; echo; read -s -r -p 'Done. Press Enter to close'"
+      commands = [helper + (helper === "checkupdates-aur" ? "" : " -Sua")]
+    } else if (Object.prototype.hasOwnProperty.call(root.repoUpdateCommands, id)) {
+      commands = root.repoUpdateCommands[id]
     }
-    return Object.prototype.hasOwnProperty.call(root.repoUpdateCommands, id)
-      ? root.repoUpdateCommands[id] : ""
+    if (commands.length === 0) return ""
+    return commands.join("; ") + "; echo; read -s -r -p 'Done. Press Enter to close'"
   }
 
   function updateRepo(id) {
@@ -203,7 +207,23 @@ Panel {
         break
       }
     }
-    var cmd = root.updateCommandFor(repo)
+    runInStrip(id, root.updateCommandFor(repo))
+  }
+
+  // One failed step must not stop the others, but it must not end in a plain
+  // "Done" either.
+  function updateAll() {
+    var script = ""
+    for (var i = 0; i < updateAllSteps.length; i++) {
+      var commands = root.repoUpdateCommands[updateAllSteps[i]]
+      for (var j = 0; j < commands.length; j++) script += commands[j] + " || failed=1; "
+    }
+    if (script === "") return
+    runInStrip("all", "failed=; " + script
+      + "echo; read -s -r -p \"${failed:+Some updates did not finish. }Done. Press Enter to close\"")
+  }
+
+  function runInStrip(id, cmd) {
     if (!cmd) return
 
     pendingRepo = id
@@ -619,6 +639,19 @@ Panel {
           }
 
           Button {
+            visible: !root.settingsMode && root.updateAllSteps.length > 0
+            text: strings.t("updates.updateAll")
+            foreground: root.fg
+            tooltipText: strings.t("updates.updateAllHint")
+            fontFamily: root.fontFamily
+            fontSize: Style.font.caption
+            horizontalPadding: Style.spacing.controlPaddingX
+            verticalPadding: Style.spacing.controlPaddingY
+            active: true
+            onClicked: root.updateAll()
+          }
+
+          Button {
             visible: !root.settingsMode
             text: strings.t("updates.refresh")
             foreground: root.fg
@@ -724,7 +757,8 @@ Panel {
 
                   Text {
                     textFormat: Text.PlainText
-                    visible: root.pendingRepo === modelData.id && root.fastPollActive
+                    visible: root.fastPollActive && (root.pendingRepo === modelData.id
+                      || (root.pendingRepo === "all" && modelData.count > 0))
                     text: "\u2026"
                     color: root.fg
                     font.family: root.fontFamily

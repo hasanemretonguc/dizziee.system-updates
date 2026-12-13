@@ -79,6 +79,20 @@ function autoRefreshEnabled(value) {
   return value !== false
 }
 
+// What "Update All" runs. `omarchy update` covers Arch, AUR, Omarchy and mise
+// in one managed pass; it goes last because it can end by offering a reboot.
+function updateAllSteps(repos) {
+  var pending = {}
+  for (var i = 0; i < repos.length; i++) {
+    if (repos[i].installed === true && repos[i].count > 0) pending[repos[i].id] = true
+  }
+  var steps = []
+  if (pending.flatpak) steps.push("flatpak")
+  if (pending.plugins) steps.push("plugins")
+  if (pending.pacman || pending.aur || pending.omarchy || pending.mise) steps.push("omarchy")
+  return steps
+}
+
 // Upstream links come from package metadata, which is not ours to trust, so
 // only plain web addresses are ever handed to the browser.
 function isWebUrl(url) {
@@ -88,6 +102,7 @@ function isWebUrl(url) {
 if (typeof module !== "undefined") {
   module.exports = {
     parseRepoList: parseRepoList,
+    updateAllSteps: updateAllSteps,
     autoRefreshEnabled: autoRefreshEnabled,
     isWebUrl: isWebUrl,
     text: text,

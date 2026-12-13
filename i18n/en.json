@@ -12,6 +12,8 @@
   "updates.keysHint": "s saves · esc closes",
   "updates.upToDate": "System is up to date.",
   "updates.update": "Update",
+  "updates.updateAll": "Update All",
+  "updates.updateAllHint": "Run every pending update",
   "updates.repo": "Repo",
   "updates.refreshSection": "Refresh",
   "updates.refreshInterval": "Check for updates every (seconds)",

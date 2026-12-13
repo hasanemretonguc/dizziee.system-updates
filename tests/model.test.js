@@ -110,3 +110,13 @@ test("markup-shaped package metadata stays inert text", () => {
   assert.ok(pkg.name.length <= 200);
   assert.ok(pkg.url.length <= 2048);
 });
+
+test("updateAllSteps runs only pending repos, omarchy update last and once", () => {
+  const repo = (id, count, installed = true) => ({ id, count, installed })
+  assert.deepEqual(Model.updateAllSteps([
+    repo("pacman", 3), repo("aur", 1), repo("mise", 2),
+    repo("plugins", 1), repo("flatpak", 4),
+  ]), ["flatpak", "plugins", "omarchy"])
+  assert.deepEqual(Model.updateAllSteps([repo("flatpak", 1), repo("pacman", 0)]), ["flatpak"])
+  assert.deepEqual(Model.updateAllSteps([repo("pacman", 1, false)]), [])
+})

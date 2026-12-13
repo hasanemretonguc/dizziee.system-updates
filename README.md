@@ -62,6 +62,10 @@ AUR updates run through your helper (`yay -Sua` / `paru -Sua`), Flatpak through 
 
 The **Omarchy** update button opens the updater window and runs `omarchy update` — the full managed Omarchy update pipeline (transcript, snapshot, keyrings, migrations, and post-update hooks).
 
+### Update All
+
+The **Update All** button in the panel header appears when anything is pending and runs, in one updater strip, only what has updates: `flatpak update`, then the Plugins commands, then `omarchy update`. The last one covers Arch, AUR, Omarchy and mise through Omarchy's managed pipeline; it runs last because it can end by offering a reboot. A failed step does not stop the rest, and the final line says so.
+
 ### Plugins
 
 The **Plugins** row tracks the git-managed Omarchy shell plugins under `~/.config/omarchy/plugins`. For each one it fetches `origin` and counts how many commits `HEAD` is behind, mirroring what `omarchy-plugin-update` does. Its update button runs:
