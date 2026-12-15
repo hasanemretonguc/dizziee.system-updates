@@ -1,0 +1,4 @@
+# hangar-finish (#41) bunları push'tan önce depo kökünde çalıştırır (satır başına bir komut, her satır ayrı bash; # yorum).
+# Biri kırmızıysa push edilmez, issue açık kalır. Kaynak: Hangar docs/PLAYBOOK.md §6 (#61).
+python3 -m unittest discover -s tests
+node --test tests/*.test.js
