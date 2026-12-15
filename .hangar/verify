@@ -1,4 +1,23 @@
 # hangar-finish (#41) bunları push'tan önce depo kökünde çalıştırır (satır başına bir komut, her satır ayrı bash; # yorum).
 # Biri kırmızıysa push edilmez, issue açık kalır. Kaynak: Hangar docs/PLAYBOOK.md §6 (#61).
+# Depo ~/.config/omarchy/plugins/dizziee.system-updates'e sembolik bağlı canlı eklenti: buradaki hiçbir satır kabuğu
+# yeniden başlatmaz, depoya yazmaz (yalnız __pycache__, .gitignore'da). Çubukta görünüm kullanıcıda kalır.
+
+# Tarayıcı (scripts/check_updates.py) + klavye süzgeci (scripts/updater_input.py): checkupdates/mise/git sahte, ağ yok.
 python3 -m unittest discover -s tests
+# Model.js: önbellek girdisini sınırlama, http(s) bağlantı süzgeci, markup'ın düz metin kalması, Update All sırası.
 node --test tests/*.test.js
+# manifest.json'u kabuğun PluginRegistry'siyle aynı kurallarla denetler (şema, id, giriş noktası var mı, symlink yok).
+omarchy plugin validate .
+# QML sözdizimi kapısı: yalnız hata (çıkış 255) kırmızı. qs.* modülleri çözülmediği için ~180 uyarı taban çizgisi,
+# tür denetimi değil. Çıplak `qmllint` başka bir sürüm (çıktısız 255 veriyor), bu yüzden tam yol.
+/usr/lib/qt6/bin/qmllint Panel.qml UpdaterMorph.qml
+# Panel'deki her strings.t("...") anahtarı i18n/en.json'da olmalı (yoksa çubukta ham anahtar görünür); JSON'u da ayrıştırır.
+python3 -c 'import glob,json,re,sys; k=json.load(open("i18n/en.json")); u={m for f in glob.glob("*.qml") for m in re.findall(r"strings[.]t[(]\"([^\"]+)\"", open(f).read())}; miss=sorted(u-k.keys()); sys.exit("anahtar bulunamadı" if not u else "eksik çeviri: " + " ".join(miss) if miss else 0)'
+# Panel.qml güncelleme şeridini `bash scripts/updater-window` ile açar; testi yok, en azından sözdizimi.
+bash -n scripts/updater-window
+
+# Bilinçli olarak dışarıda (15 Ara 2026):
+# - omarchy restart shell / quickshell ile yükleme: Wayland oturumu ister ve canlı çubuğu yeniden başlatır.
+# - shellcheck, ruff, eslint: ev'de kurulu değil, projede yapılandırması yok.
+# - qmllint --max-warnings: uyarıların çoğu çözülmeyen qs.* importlarından; eşik anlamsız olur.
