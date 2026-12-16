@@ -1,0 +1,13 @@
+resources:
+  - id: systemupdates.test
+    kind: job
+    name: Testler
+    desc: scripts/check_updates.py (unittest) + Model.js (node --test)
+    group: jobs
+    run: "python3 -m unittest discover -s tests && node --test tests/*.test.js"
+  - id: systemupdates.shell
+    kind: job
+    name: Kabuğu yeniden başlat
+    desc: QML değişikliklerini bara yükler
+    group: deploy
+    run: "omarchy plugin validate . && omarchy restart shell"

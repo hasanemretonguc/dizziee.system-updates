@@ -1,0 +1,4 @@
+project: systemupdates
+name: System Updates
+desc: Omarchy bar eklentisi · güncelleme göstergesi (dizziee.system-updates fork'u, QML + Python)
+root: .
